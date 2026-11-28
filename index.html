@@ -100,13 +100,14 @@
   .error { color: #c0392b; }
   #chart { position: relative; }
   #chart svg { width: 100%; height: auto; display: block; touch-action: pan-y; cursor: crosshair; }
-  .tip {
-    position: absolute; top: 0; pointer-events: none;
+  /* Informationsrutan ligger i en egen rad ovanför diagrammet och täcker aldrig staplarna */
+  .tip { display: flex; justify-content: flex-end; align-items: flex-end; min-height: 3.1em; margin-bottom: 4px; }
+  .tip .box {
     background: #263238; color: #fff; border-radius: 8px;
-    padding: 6px 10px; font-size: 0.9rem; line-height: 1.3; white-space: nowrap;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+    padding: 6px 10px; font-size: 0.9rem; line-height: 1.3; white-space: nowrap; text-align: right;
   }
-  .tip b { font-size: 1.05rem; }
+  .tip .box b { font-size: 1.05rem; }
+  .tip .hint { color: var(--muted); font-size: 0.85rem; }
   .legend { display: flex; gap: 14px; font-size: 0.85rem; color: var(--muted); margin-top: 6px; flex-wrap: wrap; }
   .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
   .plats { margin: 0 0 14px; }
@@ -215,7 +216,7 @@
     <span id="prisBeskrivning">Laddpris = spotpris + nät, skatt, moms och BRF-påslag.</span><br>
     Dina uppgifter sparas bara i din egen mobil.<br>
     <a href="https://www.elprisetjustnu.se" target="_blank" rel="noopener">Elpriser tillhandahålls av Elpriset just nu.se</a><br>
-    <a href="https://github.com/andersk44/laddkollen/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Laddkollen v1.5.0</a>
+    <a href="https://github.com/andersk44/laddkollen/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Laddkollen v1.6.0</a>
   </footer>
 </main>
 
@@ -533,6 +534,7 @@ function ritaDiagram(prices, best, durationS, nowS) {
     s += `<text x="${x(nowS) + 4}" y="${T + 12}" font-size="11" fill="#e67e22">Nu</text>`;
   }
   s += `<rect id="hl" x="0" y="${T}" width="0" height="${ph}" fill="rgba(38,50,56,0.12)" visibility="hidden"/>`;
+  s += `<line id="hlLine" x1="0" x2="0" y1="${T}" y2="${T + ph}" stroke="#263238" stroke-width="2" visibility="hidden"/>`;
   s += `<text x="4" y="${T + 10}" font-size="10" fill="#607d8b">kr</text></svg>`;
   el.innerHTML = s;
   chartState = { vis, vals, x, W, T, ph };
@@ -552,8 +554,9 @@ function kopplaTooltip() {
   if (!svg || !chartState) return;
   const tip = document.createElement('div');
   tip.className = 'tip';
-  tip.style.display = 'none';
-  el.appendChild(tip);
+  el.insertBefore(tip, svg);
+  const tipsText = '<span class="hint">Tryck och dra över staplarna för att se priset</span>';
+  tip.innerHTML = tipsText;
 
   const visa = idx => {
     const { vis, vals, x, W } = chartState;
@@ -562,19 +565,20 @@ function kopplaTooltip() {
     const x0 = x(p.t0), x1 = x(p.t1);
     hl.setAttribute('x', x0); hl.setAttribute('width', Math.max(1, x1 - x0));
     hl.setAttribute('visibility', 'visible');
+    const line = svg.querySelector('#hlLine');
+    const cx = (x0 + x1) / 2;
+    line.setAttribute('x1', cx); line.setAttribute('x2', cx);
+    line.setAttribute('visibility', 'visible');
     const dag = visaTid(p.t0).tomorrow ? 'I morgon ' : 'Idag ';
-    tip.innerHTML = `${dag}${fmtTime.format(new Date(p.t0 * 1000))}–${fmtTime.format(new Date(p.t1 * 1000))}<br><b>${vals[idx].toFixed(2).replace('.', ',')} kr/kWh</b>`;
-    tip.style.display = 'block';
-    const elW = el.clientWidth;
-    const cx = (x0 + x1) / 2 / W * elW;
-    const tw = tip.offsetWidth;
-    tip.style.left = Math.min(Math.max(0, cx - tw / 2), elW - tw) + 'px';
+    tip.innerHTML = `<div class="box">${dag}${fmtTime.format(new Date(p.t0 * 1000))}–${fmtTime.format(new Date(p.t1 * 1000))}<br><b>${vals[idx].toFixed(2).replace('.', ',')} kr/kWh</b></div>`;
     valtStapelTs = p.t0;
   };
   const dolj = () => {
-    tip.style.display = 'none';
+    tip.innerHTML = tipsText;
     const hl = svg.querySelector('#hl');
     if (hl) hl.setAttribute('visibility', 'hidden');
+    const line = svg.querySelector('#hlLine');
+    if (line) line.setAttribute('visibility', 'hidden');
     valtStapelTs = null;
   };
   const hitta = clientX => {

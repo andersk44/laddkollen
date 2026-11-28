@@ -4,6 +4,12 @@ Alla viktiga ändringar i Laddkollen dokumenteras här.
 Formatet följer [Keep a Changelog](https://keepachangelog.com/sv/1.1.0/)
 och versionerna följer [Semantisk versionering](https://semver.org/lang/sv/).
 
+## [1.6.0] – 2026-11-28
+### Ändrat
+- Prisrutan i diagrammet ligger nu fast i en egen rad ovanför diagrammet, till höger, och täcker aldrig staplarna.
+- En mörk lodrät linje följer fingret och visar vilken stapel som är vald.
+- Kort tips ovanför diagrammet när ingen stapel är vald.
+
 ## [1.5.0] – 2026-11-27
 ### Tillagt
 - Dagval "Idag / I morgon" med veckodag och datum ovanför klockslaget.
