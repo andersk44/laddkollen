@@ -209,6 +209,14 @@
           <option value="22">22 kW</option>
         </select>
       </label>
+      <label>Förbrukning (kWh/mil)
+        <select id="forbrukning">
+          <option value="1.6">1,6 kWh/mil</option>
+          <option value="1.8">1,8 kWh/mil</option>
+          <option value="2" selected>2,0 kWh/mil</option>
+          <option value="2.2">2,2 kWh/mil</option>
+        </select>
+      </label>
     </div>
   </section>
 
@@ -216,7 +224,7 @@
     <span id="prisBeskrivning">Laddpris = spotpris + nät, skatt, moms och BRF-påslag.</span><br>
     Dina uppgifter sparas bara i din egen mobil.<br>
     <a href="https://www.elprisetjustnu.se" target="_blank" rel="noopener">Elpriser tillhandahålls av Elpriset just nu.se</a><br>
-    <a href="https://github.com/andersk44/laddkollen/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Laddkollen v1.6.0</a>
+    <a href="https://github.com/andersk44/laddkollen/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Laddkollen v1.7.0</a>
   </footer>
 </main>
 
@@ -338,7 +346,8 @@ function lasInput() {
   const toBattery = Math.max(0, battery * (target - current) / 100);
   const fromCharger = toBattery / (1 - LADDFORLUST);
   const durationS = power > 0 ? fromCharger / power * 3600 : 0;
-  return { current, target, battery, power, toBattery, fromCharger, durationS };
+  const forbrukning = Number($('forbrukning').value) || 2;
+  return { current, target, battery, power, toBattery, fromCharger, durationS, forbrukning };
 }
 
 // Vald startdag: 0 = idag, 1 = i morgon
@@ -378,7 +387,7 @@ function spara() {
   try {
     localStorage.setItem('laddkollen', JSON.stringify({
       current: $('current').value, target: $('target').value, battery: $('battery').value,
-      power: $('power').value, hh: $('hh').value, mm: $('mm').value, quarter: $('quarter').checked,
+      power: $('power').value, forbrukning: $('forbrukning').value, hh: $('hh').value, mm: $('mm').value, quarter: $('quarter').checked,
       plats: platsKey, privat: privat
     }));
   } catch (e) {}
@@ -387,7 +396,7 @@ function ladda() {
   try {
     const s = JSON.parse(localStorage.getItem('laddkollen') || 'null');
     if (!s) return;
-    for (const k of ['current', 'target', 'battery', 'power', 'hh', 'mm']) if (s[k] !== undefined) $(k).value = s[k];
+    for (const k of ['current', 'target', 'battery', 'power', 'forbrukning', 'hh', 'mm']) if (s[k] !== undefined) $(k).value = s[k];
     $('quarter').checked = !!s.quarter;
     privat = !!s.privat;
     if (s.plats && PLATSER[s.plats] && (PLATSER[s.plats].publik || privat)) platsKey = s.plats;
@@ -453,6 +462,14 @@ function lasLank() {
   spara();
 }
 
+// Kostnad per mil för en laddning: kostnaden delat med antalet mil laddningen räcker.
+// Förbrukningen avser energi ur batteriet, så laddförlusten ingår via kostnaden.
+function krMil(cost, inp) {
+  if (cost === null || isNaN(cost) || inp.toBattery <= 0 || inp.forbrukning <= 0) return '';
+  const mil = inp.toBattery / inp.forbrukning;
+  return ' · ' + (cost / mil).toFixed(1).replace('.', ',') + ' kr/mil';
+}
+
 function rakna() {
   const inp = lasInput();
   const prices = normalisera(rawPrices, !$('quarter').checked);
@@ -480,16 +497,16 @@ function rakna() {
     const v = visaTid(opt.best);
     $('bestOut').textContent = (v.tomorrow ? '⚠ ' : '') + v.text;
     $('bestOut').classList.toggle('tomorrow', v.tomorrow);
-    $('bestCostOut').textContent = 'Kostnad vid billigaste start: ' + kr(opt.bestCost);
+    $('bestCostOut').textContent = 'Kostnad vid billigaste start: ' + kr(opt.bestCost) + krMil(opt.bestCost, inp);
   }
-  $('nowOut').textContent = kr(nu);
+  $('nowOut').textContent = kr(nu) + krMil(nu, inp);
   $('waitOut').textContent = nu !== null && opt.bestCost !== null ? kr(nu - opt.bestCost) : '–';
   $('maxOut').textContent = opt.worstCost !== null && opt.bestCost !== null ? kr(opt.worstCost - opt.bestCost) : '–';
   $('useBest').disabled = opt.best === null;
 
   const vs = valdStart();
   const vk = kostnad(prices, vs, inp.durationS, inp.power);
-  $('chosenCost').textContent = vk === null ? (inp.durationS > 0 ? 'priser saknas än' : '–') : kr(vk);
+  $('chosenCost').textContent = vk === null ? (inp.durationS > 0 ? 'priser saknas än' : '–') : kr(vk) + krMil(vk, inp);
   const vsDate = new Date(vs * 1000);
   const dagord = dagOffset === 1 ? '⚠ I MORGON ' : 'Idag ';
   $('chosenInfo').textContent = inp.durationS > 0
@@ -640,7 +657,7 @@ function init() {
     inp.value = Math.min(100, Math.max(0, (Number(inp.value) || 0) + Number(b.dataset.step)));
     spara(); rakna();
   }));
-  ['current', 'target', 'battery', 'power', 'hh', 'mm', 'quarter'].forEach(id => {
+  ['current', 'target', 'battery', 'power', 'forbrukning', 'hh', 'mm', 'quarter'].forEach(id => {
     $(id).addEventListener('input', () => { spara(); rakna(); });
     $(id).addEventListener('change', () => { spara(); rakna(); });
   });

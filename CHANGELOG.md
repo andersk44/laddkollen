@@ -4,6 +4,12 @@ Alla viktiga ändringar i Laddkollen dokumenteras här.
 Formatet följer [Keep a Changelog](https://keepachangelog.com/sv/1.1.0/)
 och versionerna följer [Semantisk versionering](https://semver.org/lang/sv/).
 
+## [1.7.0] – 2026-12-01
+### Tillagt
+- Ny inställning "Förbrukning" under Bilens inställningar: 1,6 / 1,8 / 2,0 / 2,2 kWh/mil (förval 2,0).
+- Kostnad per mil (kr/mil, 1 decimal) visas vid billigaste start, vid start nu och vid vald starttid.
+  Beräknas som laddningens kostnad delat med antal mil den räcker, så laddförlusten (9 %) ingår.
+
 ## [1.6.0] – 2026-11-28
 ### Ändrat
 - Prisrutan i diagrammet ligger nu fast i en egen rad ovanför diagrammet, till höger, och täcker aldrig staplarna.
