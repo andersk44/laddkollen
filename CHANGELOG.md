@@ -4,6 +4,13 @@ Alla viktiga ändringar i Laddkollen dokumenteras här.
 Formatet följer [Keep a Changelog](https://keepachangelog.com/sv/1.1.0/)
 och versionerna följer [Semantisk versionering](https://semver.org/lang/sv/).
 
+## [1.8.0] – 2026-12-02
+### Tillagt
+- Ny inställning "Publikt pris (kr/kWh)" under Bilens inställningar, förval 4,00 (kommunens laddare vid Torget).
+- Fet röd vågrät linje i diagrammet "Laddpris – 48 timmar" vid det publika priset, med etikett.
+  Staplar över linjen visar när det är billigare att ladda publikt.
+- "Publikt pris" i diagrammets förklaring. Lämnas fältet tomt visas ingen linje.
+
 ## [1.7.0] – 2026-12-01
 ### Tillagt
 - Ny inställning "Förbrukning" under Bilens inställningar: 1,6 / 1,8 / 2,0 / 2,2 kWh/mil (förval 2,0).
